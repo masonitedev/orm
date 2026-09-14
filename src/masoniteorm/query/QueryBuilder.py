@@ -10,6 +10,7 @@ from ..exceptions import (
     HTTP404,
     ConnectionNotRegistered,
     InvalidArgument,
+    MacroExists,
     ModelNotFound,
     MultipleRecordsFound,
 )
@@ -2363,6 +2364,10 @@ class QueryBuilder(ObservesEvents):
         return self
 
     def macro(self, name, callable):
+        if name in self._macros:
+            raise MacroExists(
+                f"Macro names must be globally unique. '{name}' is already assigned to {callable}"
+            )
         self._macros.update({name: callable})
         return self
 
