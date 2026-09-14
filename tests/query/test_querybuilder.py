@@ -33,3 +33,11 @@ class TestQueryBuilder(unittest.TestCase):
         self.assertIsNotNone(second_connection)
         self.assertEqual(first_connection, second_connection)
         self.assertNotEqual(new_connection, first_connection)
+
+    def test_duplicate_macro_raises(self):
+        builder = self.get_builder()
+        builder.macro("test", lambda: None)
+        from src.masoniteorm.exceptions import MacroExists
+
+        with self.assertRaises(MacroExists):
+            builder.macro("test", lambda: None)
