@@ -14,6 +14,7 @@
 
 - `*increments()` could not be used for non primary key columns
 - Schema honors explicitly provided connection details instead of always reloading them from the config file
+- `chunk()` and `explain()` now send query values as bindings instead of inlining them into the SQL, closing a SQL injection through values containing quotes
 
 ## [3.0.0] - 2025-03-30
    

@@ -47,3 +47,65 @@ class SqliteTestQueryBuilderTransaction(unittest.TestCase):
     def test_chunking(self):
         for users in self.get_builder().chunk(10):
             self.assertIsInstance(users, Collection)
+
+    def test_chunk_binds_where_values(self):
+        payload = "nobody' OR '1'='1"
+        self.assertEqual(
+            self.get_builder().where("name", payload).get().count(), 0
+        )
+
+        chunks = list(self.get_builder().where("name", payload).chunk(10))
+        self.assertEqual(chunks, [])
+
+    def test_chunk_returns_same_rows_as_get(self):
+        expected = (
+            self.get_builder().where("id", ">", 0).where_not_null("name").get()
+        )
+        self.assertGreater(expected.count(), 0)
+
+        rows = []
+        for users in (
+            self.get_builder()
+            .where("id", ">", 0)
+            .where_not_null("name")
+            .chunk(2)
+        ):
+            self.assertLessEqual(users.count(), 2)
+            rows += users.serialize()
+
+        self.assertEqual(rows, expected.serialize())
+
+    def test_chunk_with_quote_in_value(self):
+        builder = self.get_builder()
+        builder.begin()
+        try:
+            builder.create({"name": "O'Brien", "email": "obrien"})
+            rows = []
+            for users in builder.where("name", "O'Brien").chunk(10):
+                rows += users.serialize()
+        finally:
+            builder.rollback()
+
+        self.assertEqual([row["name"] for row in rows], ["O'Brien"])
+
+    def test_select_many_passes_bindings(self):
+        name = self.get_builder().where_not_null("name").first()["name"]
+        connection = self.get_builder().new_connection()
+        rows = []
+        for chunk in connection.select_many(
+            "SELECT * FROM users WHERE name = '?'", (name,), 10
+        ):
+            rows += chunk
+
+        self.assertGreater(len(rows), 0)
+        self.assertEqual({row["name"] for row in rows}, {name})
+
+    def test_explain_binds_where_values(self):
+        payload = "nobody' OR '1'='1"
+        with self.assertLogs(
+            "masoniteorm.connection.queries", level="DEBUG"
+        ) as logs:
+            self.get_builder().where("name", payload).explain()
+
+        self.assertNotIn("OR '1'='1'", logs.records[-1].query)
+        self.assertEqual(list(logs.records[-1].bindings), [payload])

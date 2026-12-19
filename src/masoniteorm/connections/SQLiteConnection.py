@@ -30,6 +30,7 @@ class SQLiteConnection(BaseConnection):
     """SQLite Connection class."""
 
     name = "sqlite"
+    placeholder = "?"
 
     _connection = None
 
@@ -216,7 +217,7 @@ class SQLiteConnection(BaseConnection):
 
     def select_many(self, query, bindings, amount):
         self._cursor = self._connection.cursor()
-        self.statement(query)
+        self.statement(query.replace("'?'", self.placeholder), bindings)
         if not self.open:
             self.make_connection()
 

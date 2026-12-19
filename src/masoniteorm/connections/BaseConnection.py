@@ -9,6 +9,9 @@ class BaseConnection:
     _cursor = None
     _dry = False
 
+    # Placeholder style the driver expects in place of the grammar's qmark ('?').
+    placeholder = "%s"
+
     def dry(self):
         self._dry = True
         return self
@@ -76,7 +79,7 @@ class BaseConnection:
 
     def select_many(self, query, bindings, amount):
         self.set_cursor()
-        self.statement(query)
+        self.statement(query.replace("'?'", self.placeholder), bindings)
         if not self.open:
             self.make_connection()
 

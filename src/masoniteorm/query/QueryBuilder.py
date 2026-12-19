@@ -954,8 +954,11 @@ class QueryBuilder(ObservesEvents):
 
     def chunk(self, chunk_amount):
         chunk_connection = self.get_connection()
+        # to_qmark() must run first: it is what populates the bindings.
+        sql = self.to_qmark()
+        bindings = self._bindings
         for result in chunk_connection.select_many(
-            self.to_sql(), (), chunk_amount
+            sql, bindings, chunk_amount
         ):
             yield self.prepare_result(result)
 
@@ -2250,8 +2253,8 @@ class QueryBuilder(ObservesEvents):
         Returns:
             Collection
         """
-        sql = self.to_sql()
-        explanation = self.statement(f"EXPLAIN {sql}")
+        sql = self.to_qmark()
+        explanation = self.statement(f"EXPLAIN {sql}", self._bindings)
         return explanation
 
     def run_scopes(self):

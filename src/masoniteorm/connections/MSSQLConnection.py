@@ -25,6 +25,7 @@ class MSSQLConnection(BaseConnection):
     """MSSQL Connection class."""
 
     name = "mssql"
+    placeholder = "?"
 
     def __init__(
         self,
