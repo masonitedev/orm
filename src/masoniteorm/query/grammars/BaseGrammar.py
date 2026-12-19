@@ -323,7 +323,9 @@ class BaseGrammar:
                         sql += sql_string.format(
                             column=self._table_column_string(key),
                             value=(
-                                self.value_string().format(
+                                "NULL"
+                                if value is None and not qmark
+                                else self.value_string().format(
                                     value=value, separator=""
                                 )
                                 if not qmark
@@ -338,7 +340,11 @@ class BaseGrammar:
                 sql += sql_string.format(
                     column=self._table_column_string(column),
                     value=(
-                        self.value_string().format(value=value, separator=", ")
+                        "NULL"
+                        if value is None and not qmark
+                        else self.value_string().format(
+                            value=value, separator=", "
+                        )
                         if not qmark
                         else "?"
                     ),
