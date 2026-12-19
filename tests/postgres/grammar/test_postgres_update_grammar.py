@@ -51,5 +51,5 @@ class TestPostgresUpdateGrammar(unittest.TestCase):
 
     def test_update_null(self):
         query_sql = self.builder.update({"name": None}, dry=True).to_sql()
-        expected_sql = """UPDATE "users" SET "name" = 'None'"""
+        expected_sql = """UPDATE "users" SET "name" = NULL"""
         self.assertEqual(query_sql, expected_sql)

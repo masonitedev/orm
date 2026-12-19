@@ -13,6 +13,12 @@ class UserSoft(Model, SoftDeletesMixin):
     __table__ = "users"
 
 
+class UserSoftDates(Model, SoftDeletesMixin):
+    __dry__ = True
+    __table__ = "users"
+    __dates__ = ["deleted_at"]
+
+
 class UserSoftArchived(Model, SoftDeletesMixin):
     __dry__ = True
     __deleted_at__ = "archived_at"
@@ -44,10 +50,22 @@ class TestSoftDeleteScope(unittest.TestCase):
         self.assertEqual(query_sql, expected_sql)
 
     def test_restore(self):
-        expected_sql = "UPDATE `users` SET `users`.`deleted_at` = 'None'"
+        expected_sql = "UPDATE `users` SET `users`.`deleted_at` = NULL"
         builder = self.get_builder().set_global_scope(SoftDeleteScope())
         query_sql = builder.restore().to_sql()
         self.assertEqual(query_sql, expected_sql)
+
+    def test_cast_values_keeps_none_for_date_columns(self):
+        values = UserSoftDates().cast_values(
+            {"deleted_at": None, "updated_at": None}
+        )
+        self.assertEqual(values, {"deleted_at": None, "updated_at": None})
+
+    def test_update_deleted_at_none_binds_null_not_now(self):
+        builder = UserSoftDates.with_trashed().where("id", 1)
+        builder.update({"deleted_at": None}, dry=True)
+        builder.to_qmark()
+        self.assertIn(None, builder._bindings)
 
     def test_force_delete_with_wheres(self):
         expected_sql = "DELETE FROM `users` WHERE `users`.`active` = '1'"

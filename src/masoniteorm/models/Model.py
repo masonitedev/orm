@@ -619,7 +619,10 @@ class Model(TimeStampsMixin, ObservesEvents, metaclass=ModelMeta):
         """
         updated_attribs = {}
         for key, value in attributes.items():
-            if key in self.get_dates():
+            if value is None:
+                # None means NULL; never convert it to the current datetime
+                updated_attribs.update({key: None})
+            elif key in self.get_dates():
                 updated_attribs.update(
                     {key: self.get_new_datetime_string(value)}
                 )
