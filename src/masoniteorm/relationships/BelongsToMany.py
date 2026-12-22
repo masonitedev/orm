@@ -358,11 +358,13 @@ class BelongsToMany(BaseRelationship):
     def register_related(self, key, model, collection):
         model.add_relation(
             {
-                key: collection.where(
-                    f"{self._table}_id", getattr(model, self.local_owner_key)
-                )
+                key: collection.get(getattr(model, self.local_owner_key))
+                or Collection()
             }
         )
+
+    def map_related(self, related_result):
+        return related_result.group_by(f"{self._table}_id")
 
     def joins(self, builder, clause=None):
         if not self._table:
