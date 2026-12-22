@@ -184,3 +184,12 @@ class TestRelationships(unittest.TestCase):
         store = Store.hydrate({"id": 2, "name": "Walmart"})
         store = Store.with_("products").first()
         self.assertEqual(store.products.count(), 3)
+
+    def test_belongs_to_eager_many_with_get(self):
+        stores = Store.with_("products").get()
+        self.assertEqual(len(stores), 2)
+        by_name = {
+            store.name: sorted(product.id for product in store.products)
+            for store in stores
+        }
+        self.assertEqual(by_name, {"Walmart": [1, 2, 3], "Target": [4, 5, 6]})
